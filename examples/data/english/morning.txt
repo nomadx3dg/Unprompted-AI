@@ -1,0 +1,15 @@
+The market opens before the sun is fully up. A woman arranges bananas in a neat row
+while her neighbor fills a basket with chili peppers. Someone is frying dough, and
+the smell drifts across the narrow street.
+
+A small program does one thing at a time. It reads a file, counts the words, and
+prints the result. When the result looks wrong, the programmer reads the code again
+and finds that an empty line was counted as a word.
+
+Rain arrived in the afternoon. The children waited under the roof of the library and
+read the labels on the shelves: history, science, stories, and maps. By the time the
+sky cleared, one of them had forgotten about going outside.
+
+Learning is slow at first. A model that starts from random numbers knows nothing
+about letters, spaces, or sentences. After many small corrections it begins to guess
+that a space often follows a word, and that a question often ends with a mark.

@@ -1,109 +1,122 @@
-# Unprompted
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Unprompted: a language model from scratch" width="100%">
+</p>
 
-**Unprompted** is an experimental, from-scratch, decoder-only Transformer language model designed for learning and small-scale CPU training. The initial goal is to experiment with English, Bahasa Indonesia, and Python code on constrained hardware, including Android phones.
+<p align="center">
+  <a href="#quick-start">Quick start</a> &nbsp;|&nbsp;
+  <a href="#training">Training</a> &nbsp;|&nbsp;
+  <a href="#configurations">Configurations</a> &nbsp;|&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;|&nbsp;
+  <a href="docs/data.md">Data guide</a> &nbsp;|&nbsp;
+  <a href="docs/android.md">Android guide</a>
+</p>
 
-> **Status:** starter template / research prototype. This is not a pretrained assistant. It begins with randomly initialized weights and needs substantial, properly licensed training data before it can develop useful language or coding ability.
+---
 
-## Principles
+## Overview
 
-- No pretrained model weights.
-- Small, inspectable architecture first.
-- UTF-8 byte-level tokenizer: no vocabulary training required.
-- Local datasets; only use data you have permission to use.
-- Evaluate with held-out data and code tests, not training loss alone.
+Unprompted is a compact, byte-level language model trained from random weights on
+locally held text. It targets English, Bahasa Indonesia and Python on modest
+hardware, including Android phones.
 
-## Starter configuration
+**Project status:** experimental. No pretrained weights are included, and a model of
+this size is not suited to use as an assistant or to writing working programs.
 
-`configs/phone-small.json` uses a tiny CPU-first configuration:
+---
 
-| Setting | Default |
-|---|---:|
-| Transformer blocks | 2 |
-| Attention heads | 2 |
-| Embedding width | 64 |
-| Context length | 128 bytes |
-| Vocabulary | 259 IDs |
-| Batch size | 2 |
-| Device | CPU |
-| Precision | FP32 |
+## Quick start
 
-Vocabulary IDs 0–255 represent bytes; 256 is BOS, 257 EOS, and 258 PAD. UTF-8 characters may use multiple bytes, so context length is measured in bytes, not words. This model is a pipeline test, not a capable assistant.
-
-## Layout
-
-```text
-Unprompted-AI/
-├── configs/phone-small.json
-├── data/raw/{english,indonesian,python}/
-├── docs/{android,data}.md
-├── output/                 # checkpoints; git-ignored
-├── src/unprompted/
-│   ├── __init__.py
-│   ├── config.py
-│   ├── data.py
-│   ├── generate.py
-│   ├── model.py
-│   ├── tokenizer.py
-│   └── train.py
-├── tests/
-├── .gitignore
-└── pyproject.toml
-```
-
-## Setup
-
-Python 3.10+ is recommended. On a normal Linux/macOS/Windows Python environment:
+**Requirements:** Python 3.10 or newer and PyTorch 2.1 or newer.
 
 ```bash
 python -m venv .venv
-# Linux/macOS:
-source .venv/bin/activate
-# Windows PowerShell:
-# .venv\Scripts\Activate.ps1
-
-python -m pip install --upgrade pip
+source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 python -m pip install -e ".[train,dev]"
+
+unprompted train --config configs/smoke.json
+unprompted generate --checkpoint output/smoke/last.pt --prompt "Halo"
 ```
 
-On Android/Termux, read [docs/android.md](docs/android.md) before installing PyTorch. PyTorch availability is the main uncertainty on this device; do not assume `pip install torch` works on every Android build.
+The smoke run only checks that everything works; its output is gibberish.
+On a phone, read the [Android guide](docs/android.md) first.
 
-## Add data
+---
 
-Put UTF-8 `.txt`, `.md`, or `.py` files in:
+## Training
 
-- `data/raw/english/`
-- `data/raw/indonesian/`
-- `data/raw/python/`
-
-The loader reads these files recursively. Dataset files are ignored by Git by default. See [docs/data.md](docs/data.md) for data hygiene and licensing notes.
-
-## Test and train
+Put `.txt`, `.md` or `.py` files in `data/raw/english/`, `data/raw/indonesian/` and
+`data/raw/python/` ([data guide](docs/data.md)), then:
 
 ```bash
-python -c "import torch; print(torch.__version__)"
-python -m pytest
-python -m unprompted.train --config configs/phone-small.json
+unprompted info  --config configs/phone-small.json
+unprompted train --config configs/phone-small.json
 ```
 
-The default config is intentionally small. Start with a handful of short text files and a small `max_steps`; monitor RAM, temperature, and runtime.
+Ctrl-C saves and stops. Add `--resume` to continue. To train past `max_steps`,
+raise it and resume.
 
-Generate from a saved checkpoint:
+---
+
+## Inference and evaluation
 
 ```bash
-python -m unprompted.generate \
-  --checkpoint output/unprompted.pt \
-  --prompt "Halo, nama saya"
+unprompted generate --checkpoint output/phone-small/best.pt --prompt "def "
+unprompted generate --checkpoint output/phone-small/best.pt --interactive
+unprompted eval     --checkpoint output/phone-small/best.pt --python-samples 50
 ```
+
+`eval` reports loss per language (lower is better; random is about 5.5) and how many
+generated functions parse. Generated code is never executed.
+
+---
+
+## Configurations
+
+| Config             | Layers / heads / width | Context   | Parameters |
+|:-------------------|:-----------------------|:----------|:-----------|
+| `smoke.json`       | 1 / 2 / 32             | 64 bytes  | 21 K       |
+| `phone-small.json` | 2 / 4 / 128            | 256 bytes | 0.43 M     |
+| `phone-base.json`  | 4 / 6 / 192            | 256 bytes | 1.8 M      |
+
+On a 2-thread x86 machine (not a phone), `phone-small` took about 10 minutes for a
+full run and `phone-base` about 11 hours.
+
+All settings and their defaults are in
+[`config.py`](src/unprompted/config.py).
+
+---
+
+## Architecture
+
+```text
+bytes -> embedding -> [ attention (rotary) -> SwiGLU ] x n_layer -> next byte
+```
+
+Pre-norm Transformer with RMSNorm, tied embeddings and a key/value cache. Trained
+with AdamW, warmup and cosine decay. Checkpoints are saved atomically and loaded
+without running pickled code.
+
+---
 
 ## Limitations
 
-- A few megabytes of text are enough to test the pipeline, not enough to create a capable multilingual coding model.
-- Byte tokens are simple and universal but less sequence-efficient than BPE or another subword tokenizer.
-- CPU training can be slow. Increase model size only after measuring memory and speed.
-- Android PyTorch installation depends on the device, Python build, and available wheels.
-- Model-generated code is untrusted. Never execute it automatically.
-- This repository makes no performance or benchmark claims.
+- A few megabytes of text will not produce a capable multilingual or coding model.
+- Android support has not yet been tested on a device.
+- Generated code should be treated as untrusted.
+
+---
+
+## Development
+
+```bash
+ruff check . && ruff format --check .
+pytest
+```
+
+Checkpoints from 0.1 cannot be loaded; see the [changelog](CHANGELOG.md).
+
+---
 
 ## License
 
-The repository's existing GNU Affero General Public License v3.0 is retained. See `LICENSE`.
+Released under the [GNU Affero General Public License v3.0](LICENSE).

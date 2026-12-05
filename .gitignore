@@ -1,0 +1,24 @@
+# Training data stays local. Only the folder placeholders are tracked.
+data/raw/**
+!data/raw/**/
+!data/raw/**/.gitkeep
+
+# Checkpoints and metrics
+output/**
+!output/.gitkeep
+*.pt
+*.pt.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+.env.*

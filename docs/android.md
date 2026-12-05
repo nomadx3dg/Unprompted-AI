@@ -1,30 +1,60 @@
-# Android / Termux notes
+# Android / Termux
 
-Target device for the initial experiment: Android phone with 6 GB RAM and MediaTek Helio G81-Ultra.
+Intended device: an Android phone with 6 GB RAM and a MediaTek Helio G81-Ultra.
 
-## Important compatibility warning
+**Not yet tested on a phone.** The steps below are a starting point.
 
-The model code uses PyTorch for tensors, automatic differentiation, and optimization. Installing Python in Termux does not guarantee that a compatible PyTorch wheel exists for your Android/CPU/Python combination. Official PyTorch installation support is primarily aimed at supported desktop/server platforms; Android deployment runtimes are not automatically equivalent to a full training environment.
+## PyTorch is the open question
 
-Before proceeding:
+The official PyTorch downloads are not built for Termux. Termux's own repositories
+have offered a `python-torch` package; check whether yours does:
 
-1. Install Termux from its official F-Droid or GitHub distribution, not an unrelated repack.
-2. Update packages: `pkg update && pkg upgrade`.
-3. Install Python and basic build tools: `pkg install python git clang cmake`.
-4. Check your Python version and architecture: `python --version` and `uname -m`.
-5. Check current PyTorch installation guidance and wheel compatibility for that exact environment.
-6. If no compatible PyTorch build is available, do not force-install random unofficial binaries. Develop and test on a computer or supported cloud environment, or implement a separate educational NumPy-only toy trainer (which will be much slower and is not included in this PyTorch training path).
+```bash
+pkg update && pkg upgrade
+pkg install python git
+pkg search python-torch
+```
 
-## Phone safety / stability
+Install Termux from F-Droid or its GitHub releases. If a package is listed:
 
-- Close memory-heavy apps before experiments.
-- Start with the supplied tiny configuration and a very small corpus.
-- Keep the phone plugged in only if it remains cool; avoid direct sunlight and soft surfaces.
-- Stop if the phone becomes unusually hot, throttles heavily, or Android kills the process.
-- Keep checkpoints small and save regularly.
-- Do not expect GPU acceleration from the Helio G81-Ultra without verified backend support.
-- Android may terminate long-running background processes. Keep Termux in the foreground and disable battery optimization only if you understand the battery impact.
+```bash
+pkg install python-torch python-numpy
+git clone https://github.com/nomadx3dg/Unprompted-AI.git
+cd Unprompted-AI
+# Reuse the system PyTorch inside the virtual environment
+python -m venv --system-site-packages .venv
+source .venv/bin/activate
+pip install -e .          # no [train] extra, so pip leaves PyTorch alone
+unprompted train --config configs/smoke.json
+```
 
-## Suggested first smoke test
+If the editable install fails, run without installing:
 
-Use a few short UTF-8 files, temporarily set `max_steps` to 5 and `eval_interval` to 5, and confirm that one checkpoint is written. This only verifies the pipeline; it does not meaningfully train a language model.
+```bash
+PYTHONPATH=src python -m unprompted train --config configs/smoke.json
+```
+
+If no compatible PyTorch exists for your phone, train on a computer and do not
+install unofficial binaries from unknown sources.
+
+## Memory
+
+On an x86 test machine, merely importing PyTorch used about 600 MB (that was a
+larger desktop build) and `phone-small` training peaked near 1 GB. A phone build
+will differ. If Android kills the process, close other apps, then lower
+`batch_size` and raise `grad_accum` by the same factor.
+
+## Long runs
+
+- Run `termux-wake-lock` so Android is less likely to suspend the process.
+- If it is killed anyway, run the same command with `--resume`. At most
+  `save_interval` steps are lost.
+- `threads` sets the CPU threads used. Try 2 and 4 and keep whichever prints more
+  tokens/s; using every core of a phone is often slower and hotter.
+- Keep the phone cool and off soft surfaces. Stop if it becomes unusually hot.
+- Do not expect GPU acceleration.
+
+## Training elsewhere
+
+A checkpoint is a single file. You can train on a computer, copy `last.pt` to the
+phone and run `unprompted generate` there.

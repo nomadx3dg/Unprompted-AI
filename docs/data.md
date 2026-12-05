@@ -1,24 +1,45 @@
-# Dataset guidance
+# Data
 
-Unprompted's initial training objective is next-byte prediction over a mixed corpus.
+## Layout
 
-## Folders
+Each folder directly under `data/raw/` is a **domain**. `english`, `indonesian` and
+`python` are provided; you may add others. Files are read recursively (`.txt`,
+`.md`, `.py`). Files placed directly in `data/raw/` form a domain called `general`.
 
-- `data/raw/english/`: English prose and documentation.
-- `data/raw/indonesian/`: Bahasa Indonesia prose and documentation.
-- `data/raw/python/`: Python source, tutorials, and carefully selected examples.
+The loader:
 
-The loader recursively reads UTF-8 `.txt`, `.md`, and `.py` files. Each file is separated with an EOS token. Files are concatenated into one stream before the train/validation split, so avoid placing unrelated sensitive material in the corpus.
+- wraps every file in BOS and EOS markers;
+- keeps indentation, removes a byte-order mark and normalizes line endings;
+- skips hidden files, empty files, exact duplicates and files that are not UTF-8
+  (with a warning for the last two).
 
-## Quality checklist
+Everything under `data/raw/` is ignored by Git.
 
-- Use material you wrote, public-domain material, or content whose license permits this use.
-- Keep source and license information in a separate manifest if you later publish the dataset.
-- Remove passwords, API keys, private messages, personal data, and secrets.
-- Deduplicate near-identical files.
+## Validation split
+
+Each domain is split on its own, `val_fraction` (default 10%) for validation.
+
+- **10 or more files:** whole files are held out, chosen by content hash.
+- **Fewer files** (or file sizes too uneven): the end of the domain's text is held out.
+
+Many separate files give a more honest score than one large file. Adding files can
+change which ones are held out, so compare scores only between runs on the same
+data. Resuming on changed data prints a warning and restarts `best` tracking.
+
+Only exact duplicates are detected. Remove near-duplicates yourself, or they can
+appear on both sides of the split.
+
+## Balance
+
+`domain_weights` sets how often each domain is sampled, for example
+`{"english": 1, "indonesian": 2, "python": 1}`. A weight of 0 leaves a domain out of
+training (it is still scored). A very small domain with a high weight is repeated
+often and will be memorized.
+
+## Checklist
+
+- Use text you wrote, public-domain text, or text whose license permits this use.
+- Record sources and licenses if you plan to publish a dataset or a model.
+- Remove passwords, API keys, private messages and personal data. A small model can
+  reproduce its training text word for word.
 - Exclude generated code you have not reviewed.
-- Keep validation material separate in future versions to prevent leakage.
-- Preserve Python indentation and line endings.
-- Balance the three domains intentionally; folder names do not automatically balance sampling.
-
-The starter currently concatenates files into one token stream and samples uniformly by token position. This means the largest corpus contributes most training examples. A future improvement is per-domain sampling with explicit configurable weights.

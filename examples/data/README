@@ -1,0 +1,3 @@
+Tiny original sample text, written for this repository (same license), so the
+pipeline can be tried immediately. It is far too small to teach a model anything.
+Put your real corpus in data/raw/.
