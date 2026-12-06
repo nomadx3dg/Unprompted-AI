@@ -10,17 +10,21 @@
   "device": "cpu",
   "threads": 4,
   "batch_size": 4,
-  "grad_accum": 4,
-  "max_steps": 3000,
+  "grad_accum": 1,
+  "max_steps": 12000,
   "learning_rate": 0.003,
   "min_learning_rate": 0.0003,
-  "warmup_steps": 100,
+  "warmup_steps": 400,
   "weight_decay": 0.1,
   "grad_clip": 1.0,
   "val_fraction": 0.1,
-  "domain_weights": {"english": 1, "indonesian": 1, "python": 1},
-  "log_interval": 20,
-  "eval_interval": 200,
+  "domain_weights": {
+    "english": 1,
+    "indonesian": 1,
+    "python": 1
+  },
+  "log_interval": 80,
+  "eval_interval": 800,
   "eval_batches": 10,
-  "save_interval": 50
+  "save_interval": 200
 }

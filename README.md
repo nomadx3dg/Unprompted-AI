@@ -74,11 +74,11 @@ generated functions parse. Generated code is never executed.
 
 | Config             | Layers / heads / width | Context   | Parameters |
 |:-------------------|:-----------------------|:----------|:-----------|
-| `smoke.json`       | 1 / 2 / 32             | 64 bytes  | 21 K       |
-| `phone-small.json` | 2 / 4 / 128            | 256 bytes | 0.43 M     |
-| `phone-base.json`  | 4 / 6 / 192            | 256 bytes | 1.8 M      |
+| `smoke.json`       | 1 / 2 / 32             | 64 bytes  | 20 K       |
+| `phone-small.json` | 2 / 4 / 128            | 256 bytes | 0.40 M     |
+| `phone-base.json`  | 4 / 6 / 192            | 256 bytes | 1.7 M      |
 
-On a 2-thread x86 machine (not a phone), `phone-small` took about 10 minutes for a
+On a 2-thread x86 machine (not a phone), `phone-small` takes about 12 minutes for a
 full run and `phone-base` about 11 hours.
 
 All settings and their defaults are in
@@ -92,7 +92,9 @@ All settings and their defaults are in
 bytes -> embedding -> [ attention (rotary) -> SwiGLU ] x n_layer -> next byte
 ```
 
-Pre-norm Transformer with RMSNorm, tied embeddings and a key/value cache. Trained
+Pre-norm Transformer with RMSNorm, tied embeddings and a key/value cache. Grouped-query
+attention keeps it light, and byte smearing mixes each byte with the one before it
+(see the [changelog](CHANGELOG.md) for measurements). Trained
 with AdamW, warmup and cosine decay. Checkpoints are saved atomically and loaded
 without running pickled code.
 
@@ -113,7 +115,7 @@ ruff check . && ruff format --check .
 pytest
 ```
 
-Checkpoints from 0.1 cannot be loaded; see the [changelog](CHANGELOG.md).
+Checkpoints from earlier versions cannot be loaded; see the [changelog](CHANGELOG.md).
 
 ---
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0
+
+A lighter model that learns more per parameter. Checkpoints from 0.2 cannot be
+loaded, so train again.
+
+- Grouped-query attention: query heads share half as many key/value heads, giving
+  about 8% fewer parameters and a smaller generation cache.
+- Byte smearing: each embedding is mixed with the previous one.
+- `phone-small` and the defaults now take four times as many, four times smaller
+  optimizer steps over the same amount of text.
+- Simpler model code.
+
+On a 2.3 MB English and Python benchmark, the same text budget and three seeds, mean
+validation loss fell from 1.470 to 1.392 nats per byte, and training took about 12%
+longer. Indonesian and `phone-base` were not benchmarked.
+
 ## 0.2.0
 
 A rewrite. Checkpoints from 0.1 are not compatible.

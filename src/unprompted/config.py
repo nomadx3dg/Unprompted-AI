@@ -30,20 +30,20 @@ class Config:
     device: str = "cpu"
     threads: int = 0  # 0 keeps PyTorch's default
     batch_size: int = 4
-    grad_accum: int = 4
-    max_steps: int = 2000
+    grad_accum: int = 1
+    max_steps: int = 8000
     learning_rate: float = 3e-3
     min_learning_rate: float = 3e-4
-    warmup_steps: int = 100
+    warmup_steps: int = 240
     weight_decay: float = 0.1
     grad_clip: float = 1.0
 
     # bookkeeping
     output_dir: str = "output/phone-small"
-    log_interval: int = 20
-    eval_interval: int = 200
+    log_interval: int = 80
+    eval_interval: int = 800
     eval_batches: int = 10
-    save_interval: int = 100
+    save_interval: int = 200
 
     def __post_init__(self) -> None:
         for f in fields(self):

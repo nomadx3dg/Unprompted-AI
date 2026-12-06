@@ -20,7 +20,9 @@ def test_shapes_and_loss(model):
     logits, loss, cache = model(x, x)
     assert logits.shape == (2, 12, VOCAB_SIZE)
     assert loss.ndim == 0 and torch.isfinite(loss)
-    assert cache[0][0].shape == (2, 2, 12, 8)
+    previous, keys = cache
+    assert previous.shape == (2, 1, 16)
+    assert keys[0][0].shape == (2, 1, 12, 8)  # two query heads share one key head
 
 
 def test_padding_targets_do_not_count(model):
@@ -39,16 +41,29 @@ def test_no_peeking_at_the_future(model):
     assert torch.allclose(model(x)[0][:, :8], model(changed)[0][:, :8], atol=1e-5)
 
 
-@pytest.mark.parametrize("chunks", [[1] * 16, [5, 1, 1, 9], [7, 4, 5]])
-def test_cached_decoding_matches_full_forward(model, chunks):
+@pytest.mark.parametrize("first", [1, 7, 15])
+def test_cached_decoding_matches_full_forward(model, first):
+    with torch.no_grad():
+        model.smear.fill_(0.5)  # starts at zero, which would hide a caching mistake
     x = random_ids(16)
     full = model(x)[0]
     cache, outputs, at = None, [], 0
-    for size in chunks:
+    for size in [first] + [1] * (16 - first):
         logits, _, cache = model(x[:, at : at + size], cache=cache)
         outputs.append(logits)
         at += size
     assert torch.allclose(torch.cat(outputs, dim=1), full, atol=1e-4)
+
+
+def test_cached_decoding_rejects_several_tokens(model):
+    _, _, cache = model(random_ids(4))
+    with pytest.raises(ValueError):
+        model(random_ids(2), cache=cache)
+
+
+def test_odd_head_count_still_works():
+    odd = UnpromptedGPT(block_size=8, n_layer=1, n_head=3, n_embd=12)
+    assert odd(random_ids(8))[0].shape == (2, 8, VOCAB_SIZE)
 
 
 def test_cannot_exceed_context(model):

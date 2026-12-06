@@ -11,7 +11,7 @@ import torch
 from .config import Config
 from .model import UnpromptedGPT, build_model
 
-FORMAT = 2
+FORMAT = 3
 
 
 def save_checkpoint(path: str | Path, payload: dict) -> None:

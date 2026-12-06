@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import math
-import random
 import signal
 import sys
 import threading
@@ -80,7 +79,6 @@ def train(cfg: Config, resume: bool = False, overwrite: bool = False) -> dict:
     device = torch.device(cfg.device)
     if cfg.threads:
         torch.set_num_threads(cfg.threads)
-    random.seed(cfg.seed)
     torch.manual_seed(cfg.seed)
 
     domains = load_domains(cfg.data_dir, cfg.val_fraction)

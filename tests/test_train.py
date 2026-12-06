@@ -70,8 +70,15 @@ def test_unsafe_checkpoint_is_refused(tmp_path):
             return (print, ("this must never run",))
 
     path = tmp_path / "evil.pt"
-    torch.save({"format": 2, "model": Payload()}, path)
+    torch.save({"format": 3, "model": Payload()}, path)
     with pytest.raises(ValueError):
+        load_model(path)
+
+
+def test_older_checkpoint_gets_a_clear_message(tmp_path):
+    path = tmp_path / "old.pt"
+    torch.save({"format": 2}, path)
+    with pytest.raises(ValueError, match="retrain"):
         load_model(path)
 
 
